@@ -1,12 +1,9 @@
 """Render structured scenes with the repo's browser and Blender adapters."""
 import os
 
-from core.project import ROOT, atomic_json
+from core.project import TEMPLATES, atomic_json
 from media.tools import executable, run
 from rendering.ffmpeg import encode_frames
-
-TEMPLATES = ROOT / "templates"
-
 
 def render_scene(plan, clip, directory):
     frames = directory / "frames"

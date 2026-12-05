@@ -16,9 +16,9 @@ def executable(name):
     return path
 
 
-def run(command, *, cwd=None):
+def run(command, *, cwd=None, timeout=None):
     process = subprocess.run(command, cwd=cwd, capture_output=True, text=True,
-                             encoding="utf-8", errors="replace")
+                             encoding="utf-8", errors="replace", timeout=timeout)
     if process.returncode:
         detail = "\n".join((process.stderr.strip() or process.stdout.strip()).splitlines()[-18:])
         raise ProcessError(f"{command[0]} exited with {process.returncode}: {detail}")

@@ -10,6 +10,7 @@ from media.tools import probe
 from analysis.quality import quality_report
 from analysis.review import build_review
 from rendering.pipeline import RenderFailure, execute
+from validation.environment import BACKENDS, inspect_environment
 from validation.project import validate
 
 
@@ -46,9 +47,16 @@ def main(argv=None):
             command.add_argument("media", type=Path)
             command.add_argument("--review-dir", type=Path)
     commands.add_parser("probe", help="Read media metadata as JSON").add_argument("media", type=Path)
+    doctor = commands.add_parser("doctor", help="Inspect local render dependencies without installing them")
+    doctor.add_argument("--backend", choices=BACKENDS, action="append",
+                        help="Require selected backends. Omit to require all four.")
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "doctor":
+            result = inspect_environment(args.backend)
+            emit(result)
+            return int(not result["ok"])
         if args.command == "probe":
             emit(probe(args.media.resolve(strict=True)))
             return 0
