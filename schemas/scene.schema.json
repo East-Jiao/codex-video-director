@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-director.invalid/schemas/scene.schema.json",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "durationFrames", "background", "backend"],
+      "properties": {
+        "id": {"$ref": "common.schema.json#/$defs/id"},
+        "durationFrames": {"$ref": "common.schema.json#/$defs/positiveFrame"},
+        "background": {"$ref": "common.schema.json#/$defs/color"},
+        "notes": {"type": "string", "minLength": 1},
+        "backend": {"const": "ffmpeg"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "durationFrames", "background", "backend", "nodes"],
+      "properties": {
+        "id": {"$ref": "common.schema.json#/$defs/id"},
+        "durationFrames": {"$ref": "common.schema.json#/$defs/positiveFrame"},
+        "background": {"$ref": "common.schema.json#/$defs/color"},
+        "notes": {"type": "string", "minLength": 1},
+        "backend": {"const": "remotion"},
+        "nodes": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "kind", "x", "y", "width", "height", "color"],
+                "properties": {
+                  "id": {"$ref": "common.schema.json#/$defs/id"},
+                  "kind": {"const": "rect"},
+                  "x": {"type": "number"},
+                  "y": {"type": "number"},
+                  "width": {"type": "number", "minimum": 1},
+                  "height": {"type": "number", "minimum": 1},
+                  "color": {"$ref": "common.schema.json#/$defs/color"},
+                  "opacity": {"type": "number", "minimum": 0, "maximum": 1}
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "kind", "x", "y", "text", "fontSize", "color"],
+                "properties": {
+                  "id": {"$ref": "common.schema.json#/$defs/id"},
+                  "kind": {"const": "text"},
+                  "x": {"type": "number"},
+                  "y": {"type": "number"},
+                  "text": {"type": "string", "minLength": 1},
+                  "fontSize": {"type": "number", "minimum": 1},
+                  "color": {"$ref": "common.schema.json#/$defs/color"},
+                  "opacity": {"type": "number", "minimum": 0, "maximum": 1}
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "durationFrames", "background", "backend", "camera", "light", "nodes"],
+      "properties": {
+        "id": {"$ref": "common.schema.json#/$defs/id"},
+        "durationFrames": {"$ref": "common.schema.json#/$defs/positiveFrame"},
+        "background": {"$ref": "common.schema.json#/$defs/color"},
+        "notes": {"type": "string", "minLength": 1},
+        "backend": {
+          "enum": ["threejs", "blender"]
+        },
+        "camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["position", "target", "fovY"],
+          "properties": {
+            "position": {"$ref": "common.schema.json#/$defs/vector3"},
+            "target": {"$ref": "common.schema.json#/$defs/vector3"},
+            "fovY": {"type": "number", "minimum": 5, "maximum": 150}
+          }
+        },
+        "light": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["position", "intensity"],
+          "properties": {
+            "position": {"$ref": "common.schema.json#/$defs/vector3"},
+            "intensity": {"type": "number", "minimum": 0, "maximum": 100}
+          }
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "kind", "position", "size", "color"],
+            "properties": {
+              "id": {"$ref": "common.schema.json#/$defs/id"},
+              "kind": {
+                "enum": ["box", "sphere"]
+              },
+              "position": {"$ref": "common.schema.json#/$defs/vector3"},
+              "size": {"type": "number", "minimum": 0.001},
+              "rotationY": {"type": "number"},
+              "color": {"$ref": "common.schema.json#/$defs/color"},
+              "roughness": {"type": "number", "minimum": 0, "maximum": 1},
+              "metalness": {"type": "number", "minimum": 0, "maximum": 1}
+            }
+          }
+        }
+      }
+    }
+  ]
+}

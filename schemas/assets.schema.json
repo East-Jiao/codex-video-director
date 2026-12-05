@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-director.invalid/schemas/assets.schema.json",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "kind", "path"],
+    "properties": {
+      "id": {"$ref": "common.schema.json#/$defs/id"},
+      "kind": {
+        "enum": ["video", "audio", "image"]
+      },
+      "path": {"type": "string", "minLength": 1},
+      "credit": {"type": "string", "minLength": 1}
+    }
+  }
+}

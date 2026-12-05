@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-director.invalid/schemas/storyboard.schema.json",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "clipId", "intent", "action", "acceptance"],
+    "properties": {
+      "id": {"$ref": "common.schema.json#/$defs/id"},
+      "clipId": {"$ref": "common.schema.json#/$defs/id"},
+      "intent": {"type": "string", "minLength": 1},
+      "framing": {"type": "string", "minLength": 1},
+      "action": {"type": "string", "minLength": 1},
+      "sound": {"type": "string", "minLength": 1},
+      "acceptance": {
+        "type": "array",
+        "items": {"type": "string", "minLength": 1},
+        "minItems": 1
+      }
+    }
+  }
+}
