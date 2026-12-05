@@ -20,9 +20,9 @@ When a brief leaves the goal, shot order, or delivery checks unclear, you may ne
 
 如果简报没有说清目标、镜头顺序或交付检查方式，你可能需要多轮补充和修正。这会花费额外时间；如果使用按调用次数或 Token 计费的模型，增加的轮次也可能增加计费用量和成本。Video Director 不保证一定减少轮次或降低费用，但更清晰的流程有助于减少不必要的来回。
 
-The Skill starts by reading your brief and available project materials. It makes the goal, shot structure, visual direction, and delivery checks clear, then works in stages—plan, test, refine, render, and review—so you can correct the direction early instead of repeatedly rebuilding context.
+The Skill's first response analyzes your brief, materials and relevant production references. It proposes shot choices, a technical approach and review criteria, then asks you to resolve open decisions before production starts.
 
-Skill 会先阅读你的简报和项目素材，明确目标、镜头结构、视觉方向和交付检查方式，再分阶段规划、试做、调整、渲染和检查。这样可以尽早修正方向，帮助避免一遍遍重新说明背景和需求。
+Skill 首轮结合简报、项目素材与相关技术参考，分析镜头选择、实现方式和验收依据。若仍有模糊或缺失的项目决定，先征求意见，再开始制作。
 
 ### What Video Director does well / Video Director 的强项
 
@@ -136,10 +136,49 @@ Open `work/line-review/index.html` in a browser. If your system uses the command
 
 在浏览器中打开 `work/line-review/index.html`。如果你的系统使用 `python3` 命令，请相应替换命令中的 `python`。
 
+## Render an editable Video IR project / 渲染可编辑的 Video IR 工程
+
+The project JSON holds creative beats, scenes, timing, animation, assets and the render graph. The CLI validates those decisions, renders the picture, aligns audio by sample and checks the exported file. Keep the project JSON, registered media and any native shot projects together when delivering editable sources.
+
+项目 JSON 记录分镜、场景、时间线、动画、素材和渲染图。命令行校验状态、渲染画面、按采样对齐声音并检测导出。交付可编辑工程时，保留项目 JSON、登记的素材与镜头原生工程。
+
+Run these commands at the repository root with Python 3.10+ and FFmpeg/ffprobe 8+. [Required codecs and filters](references/toolchains/ffmpeg.md)
+
+在仓库根目录运行以下命令。需要 Python 3.10+、FFmpeg 和 ffprobe 8+。 [所需编码器与滤镜](references/toolchains/ffmpeg.md)
+
+```sh
+python -m pip install -r requirements.txt
+python scripts/video_director.py validate examples/ir-study/project.json
+python scripts/video_director.py plan examples/ir-study/project.json --output work/ir-plan.json
+python scripts/video_director.py render examples/ir-study/project.json work/ir-export
+python scripts/video_director.py qa examples/ir-study/project.json work/ir-export/final.mp4 --review-dir work/ir-review
+```
+
+The renderer publishes `final.mp4`, `plan.json` and `qa.json` in a new output folder, alongside shot artifacts. Open `work/ir-review/index.html` to review the decoded cut boundaries and midpoints. The sample index links exact frames to storyboard, clip and scene IDs. Play the final video at normal speed to review movement and sound.
+
+渲染目录提供 `final.mp4`、`plan.json`、`qa.json` 及镜头产物。打开 `work/ir-review/index.html` 查看切点前后与镜头中间的实际成片帧。索引将帧与分镜、剪辑和场景 ID 对齐。运动和声音需要按正常速度审看。
+
+To render the example that combines Remotion, Three.js and Blender, install Node.js, run `npm ci --prefix templates` and use Blender 4.5 LTS on PATH. See the [Remotion](references/toolchains/remotion.md) and [Blender](references/toolchains/blender.md) guides for executable overrides.
+
+多后端示例依次使用 Remotion、Three.js 和 Blender。安装 Node.js 后运行 `npm ci --prefix templates`，并把 Blender 4.5 LTS 加入 PATH。也可在 [Remotion](references/toolchains/remotion.md) 与 [Blender](references/toolchains/blender.md) 指南中查看如何指定程序路径。
+
+```sh
+python scripts/video_director.py render examples/renderer-study/project.json work/renderer-study
+python -m unittest discover -s tests -v
+node --test tests/test_animation.mjs
+```
+
+The built-in IR supports one picture track with hard cuts, sample-aligned audio clips, simple 2D and 3D scenes, and a basic grade. Build custom shaders, simulations and compositing in native projects, and register their rendered shots in the IR. See the [IR contract](references/video-ir.md) and [production evaluations](evaluations/production-cases.md).
+
+内置 IR 支持单视频轨硬切、采样级音频片段、基础二维和三维场景，以及简单调色。自定义 Shader、模拟和合成在原生工程制作，渲染后的镜头登记回 IR。具体约定见 [IR 指南](references/video-ir.md) 与 [流程验收用例](evaluations/production-cases.md)。
+
 ## Project contents / 项目文件
 
 - [`SKILL.md`](SKILL.md) — The Skill's instructions / Skill 的指令
 - [`references/`](references/) — Guides for making, reviewing, and delivering videos / 视频制作、检查和交付指南
+- [`schemas/`](schemas/) — Draft 2020-12 schemas for the Video IR / Video IR 模式
+- [`scripts/video_director.py`](scripts/video_director.py) — Validate, compile, render, probe and review / 校验、编译、渲染、探测与验收入口
+- [`templates/`](templates/) — Remotion, Three.js and Blender adapters / 渲染适配模板
 - [`examples/line-study/`](examples/line-study/) — The example video project / 示例视频工程
 - [`scripts/study_frames.py`](scripts/study_frames.py) — Creates the timestamped frame page / 生成带时间点的画面预览页
 - [`scripts/archive_skillry.py`](scripts/archive_skillry.py) — Reference-library utility / 参考资料库工具

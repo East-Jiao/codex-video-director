@@ -1,0 +1,4 @@
+interface:
+  display_name: "Video Director"
+  short_description: "Plan, render, and review editable video projects"
+  default_prompt: "Use $video-director to analyze my video brief, clarify the open decisions, and build an editable video project."
