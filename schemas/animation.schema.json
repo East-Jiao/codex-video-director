@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-director.invalid/schemas/animation.schema.json",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "sceneId", "nodeId", "property", "keys"],
+    "properties": {
+      "id": {"$ref": "common.schema.json#/$defs/id"},
+      "sceneId": {"$ref": "common.schema.json#/$defs/id"},
+      "nodeId": {"$ref": "common.schema.json#/$defs/id"},
+      "property": {
+        "enum": ["x", "y", "z", "opacity", "rotationY"]
+      },
+      "keys": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["frame", "value"],
+          "properties": {
+            "frame": {"$ref": "common.schema.json#/$defs/frame"},
+            "value": {"type": "number"},
+            "easing": {
+              "enum": ["hold", "linear", "smoothstep"]
+            }
+          }
+        },
+        "minItems": 1
+      }
+    }
+  }
+}

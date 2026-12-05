@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-director.invalid/schemas/timeline.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["video", "audio"],
+  "properties": {
+    "video": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "startFrame", "durationFrames", "sourceInFrame", "sceneId"],
+            "properties": {
+              "id": {"$ref": "common.schema.json#/$defs/id"},
+              "startFrame": {"$ref": "common.schema.json#/$defs/frame"},
+              "durationFrames": {"$ref": "common.schema.json#/$defs/positiveFrame"},
+              "sourceInFrame": {"$ref": "common.schema.json#/$defs/frame"},
+              "sceneId": {"$ref": "common.schema.json#/$defs/id"}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "startFrame", "durationFrames", "sourceInFrame", "assetId"],
+            "properties": {
+              "id": {"$ref": "common.schema.json#/$defs/id"},
+              "startFrame": {"$ref": "common.schema.json#/$defs/frame"},
+              "durationFrames": {"$ref": "common.schema.json#/$defs/positiveFrame"},
+              "sourceInFrame": {"$ref": "common.schema.json#/$defs/frame"},
+              "assetId": {"$ref": "common.schema.json#/$defs/id"}
+            }
+          }
+        ]
+      },
+      "minItems": 1
+    },
+    "audio": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "startFrame", "durationFrames", "sourceInFrame", "assetId", "role"],
+        "properties": {
+          "id": {"$ref": "common.schema.json#/$defs/id"},
+          "startFrame": {"$ref": "common.schema.json#/$defs/frame"},
+          "durationFrames": {"$ref": "common.schema.json#/$defs/positiveFrame"},
+          "sourceInFrame": {"$ref": "common.schema.json#/$defs/frame"},
+          "assetId": {"$ref": "common.schema.json#/$defs/id"},
+          "role": {
+            "enum": ["dialogue", "music", "ambience", "effect"]
+          },
+          "gainDb": {"type": "number", "minimum": -96, "maximum": 24},
+          "fadeInFrames": {"$ref": "common.schema.json#/$defs/frame"},
+          "fadeOutFrames": {"$ref": "common.schema.json#/$defs/frame"}
+        }
+      }
+    }
+  }
+}

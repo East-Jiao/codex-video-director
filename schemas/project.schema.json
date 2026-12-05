@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-director.invalid/schemas/project.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "title", "canvas", "timebase", "durationFrames", "assets", "storyboard", "scenes", "timeline", "animations", "render"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "id": {"$ref": "common.schema.json#/$defs/id"},
+    "title": {"type": "string", "minLength": 1},
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": {"type": "integer", "minimum": 2, "maximum": 8192},
+        "height": {"type": "integer", "minimum": 2, "maximum": 8192}
+      }
+    },
+    "timebase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["numerator", "denominator"],
+      "properties": {
+        "numerator": {"type": "integer", "minimum": 1, "maximum": 120000},
+        "denominator": {"type": "integer", "minimum": 1, "maximum": 1001}
+      }
+    },
+    "durationFrames": {"$ref": "common.schema.json#/$defs/positiveFrame"},
+    "assets": {"$ref": "assets.schema.json"},
+    "storyboard": {"$ref": "storyboard.schema.json"},
+    "scenes": {
+      "type": "array",
+      "items": {"$ref": "scene.schema.json"}
+    },
+    "timeline": {"$ref": "timeline.schema.json"},
+    "animations": {"$ref": "animation.schema.json"},
+    "render": {"$ref": "render.schema.json"}
+  }
+}

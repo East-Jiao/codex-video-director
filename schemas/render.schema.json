@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-director.invalid/schemas/render.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["output", "passes"],
+  "properties": {
+    "output": {"$ref": "common.schema.json#/$defs/id"},
+    "passes": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "kind"],
+            "properties": {
+              "id": {"$ref": "common.schema.json#/$defs/id"},
+              "kind": {"const": "video"}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "kind"],
+            "properties": {
+              "id": {"$ref": "common.schema.json#/$defs/id"},
+              "kind": {"const": "audio"}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "kind", "input"],
+            "properties": {
+              "id": {"$ref": "common.schema.json#/$defs/id"},
+              "kind": {"const": "grade"},
+              "input": {"$ref": "common.schema.json#/$defs/id"},
+              "saturation": {"type": "number", "minimum": 0, "maximum": 3},
+              "contrast": {"type": "number", "minimum": 0, "maximum": 2},
+              "brightness": {"type": "number", "minimum": -1, "maximum": 1}
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "kind", "video"],
+            "properties": {
+              "id": {"$ref": "common.schema.json#/$defs/id"},
+              "kind": {"const": "encode"},
+              "video": {"$ref": "common.schema.json#/$defs/id"},
+              "audio": {"$ref": "common.schema.json#/$defs/id"}
+            }
+          }
+        ]
+      },
+      "minItems": 2
+    }
+  }
+}

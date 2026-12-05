@@ -12,10 +12,12 @@ Skill 提供做事方法，MCP 让 agent 调用已连接的工具，CLI、渲染
 
 ## 配置顺序
 
+先按[环境与沙箱检查](environment.md)核对可用工具并确认安装范围。下面的安装、浏览器下载和 MCP 注册都在获得对应许可后执行。
+
 - 在干净终端先运行 `ffmpeg -version`、`ffprobe -version`、`node --version`、`npm --version` 和 `python --version` 中这次要用的项。Windows 上 `py` 启动器与 `python` 可能指向不同环境。
 - FFmpeg 缺失时可以用 Windows 的 `winget install --id Gyan.FFmpeg -e`、macOS 的 `brew install ffmpeg`、或 Linux 发行版的 ffmpeg 软件包。将**同时包含两个可执行文件的目录**加入用户 PATH，保留原有条目。重新打开终端及宿主应用，按名称分别运行两个版本命令。WinGet 包登记成功后仍需确认实际可执行文件的位置。
 - 可从 Remotion 官方技能仓库选择 `remotion-create`、`remotion-best-practices`、`remotion-markup`、`remotion-multimedia`、`remotion-captions`、`remotion-render`、`remotion-studio`、`remotion-elements`、`remotion-interactivity`。用 Codex 的 skill-installer 安装时，先核对仓库路径；一次传多个目录时放在同一个 `--path` 参数之后，再查看每个安装目录。旁白与转写可从 OpenAI 技能库按名称安装。[Remotion Skills](https://github.com/remotion-dev/skills) · [OpenAI Skills](https://github.com/openai/skills)
-- FFmpeg 的本地 CLI 已能执行大部分后期任务。需要结构化 MCP 调用时，可在运行 Codex CLI 的终端使用 `codex mcp add ffmpeg_skill -- npx --yes ffmpeg-skill@4.40.6 mcp`。Windows 若宿主找不到 npm 启动脚本，可改用实际可运行的 `npx.cmd` 路径。先用 `npx --yes ffmpeg-skill@4.40.6 doctor --json` 查目标工具的可用状态，再用实际素材或测试片探测一次。采用上游的完整安装方式，核对其脚本与资源路径。[社区项目](https://github.com/kajisho5/ffmpeg-skill) · [Codex MCP](https://developers.openai.com/codex/mcp/)
+- FFmpeg 的本地 CLI 已能执行大部分后期任务。用户确认需要额外的 MCP 时，可在运行 Codex CLI 的终端使用 `codex mcp add ffmpeg_skill -- npx --yes ffmpeg-skill@4.40.6 mcp`。Windows 若宿主找不到 npm 启动脚本，可改用实际可运行的 `npx.cmd` 路径。该命令配置的启动方式可能在首次调用时下载包。配置后验证工具是否出现在会话中，再用实际素材或测试片探测一次。[社区项目](https://github.com/kajisho5/ffmpeg-skill) · [Codex MCP](https://developers.openai.com/codex/mcp/)
 
 ## Remotion 的工程入口
 

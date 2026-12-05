@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0",
+  "id": "color-cut",
+  "title": "Color cut study",
+  "canvas": {"width": 320, "height": 180},
+  "timebase": {"numerator": 24000, "denominator": 1001},
+  "durationFrames": 48,
+  "assets": [],
+  "storyboard": [
+    {
+      "id": "establish",
+      "clipId": "blue-cut",
+      "intent": "Establish a cool field before the cut.",
+      "action": "Hold a blue frame for one beat.",
+      "acceptance": ["Blue fills the first frame through frame 23."]
+    },
+    {
+      "id": "contrast",
+      "clipId": "orange-cut",
+      "intent": "Make the cut obvious at normal speed.",
+      "action": "Cut straight to a warm field.",
+      "acceptance": ["Orange starts at frame 24 and holds to the end."]
+    }
+  ],
+  "scenes": [
+    {"id": "blue", "backend": "ffmpeg", "durationFrames": 24, "background": "#2453A5"},
+    {"id": "orange", "backend": "ffmpeg", "durationFrames": 24, "background": "#EC793C"}
+  ],
+  "timeline": {
+    "video": [
+      {"id": "blue-cut", "sceneId": "blue", "startFrame": 0, "sourceInFrame": 0, "durationFrames": 24},
+      {"id": "orange-cut", "sceneId": "orange", "startFrame": 24, "sourceInFrame": 0, "durationFrames": 24}
+    ],
+    "audio": []
+  },
+  "animations": [],
+  "render": {
+    "output": "export",
+    "passes": [
+      {"id": "export", "kind": "encode", "video": "grade"},
+      {"id": "grade", "kind": "grade", "input": "picture", "saturation": 0.94},
+      {"id": "picture", "kind": "video"}
+    ]
+  }
+}

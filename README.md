@@ -20,9 +20,9 @@ When a brief leaves the goal, shot order, or delivery checks unclear, you may ne
 
 如果简报没有说清目标、镜头顺序或交付检查方式，你可能需要多轮补充和修正。这会花费额外时间；如果使用按调用次数或 Token 计费的模型，增加的轮次也可能增加计费用量和成本。Video Director 不保证一定减少轮次或降低费用，但更清晰的流程有助于减少不必要的来回。
 
-The Skill starts by reading your brief and available project materials. It makes the goal, shot structure, visual direction, and delivery checks clear, then works in stages—plan, test, refine, render, and review—so you can correct the direction early instead of repeatedly rebuilding context.
+The Skill's first response analyzes your brief, materials and relevant production references. It proposes shot choices, a technical approach and review criteria, then asks you to resolve open decisions before production starts.
 
-Skill 会先阅读你的简报和项目素材，明确目标、镜头结构、视觉方向和交付检查方式，再分阶段规划、试做、调整、渲染和检查。这样可以尽早修正方向，帮助避免一遍遍重新说明背景和需求。
+Skill 首轮结合简报、项目素材与相关技术参考，分析镜头选择、实现方式和验收依据。若仍有模糊或缺失的项目决定，先征求意见，再开始制作。
 
 ### What Video Director does well / Video Director 的强项
 
@@ -68,27 +68,37 @@ These are working goals, not guaranteed results. The Skill does not promise a fi
 
 ## Install / 安装
 
-Clone this repository into Codex's personal skills folder. The destination folder name `video-director` matches the Skill name:
+From a local checkout, run the installer with Git and Python 3.10+. It installs the current committed revision into `$CODEX_HOME/skills/video-director`, or `~/.codex/skills/video-director` when `CODEX_HOME` is unset. Existing installations are preserved.
 
-将本仓库克隆到 Codex 的个人 Skills 文件夹。目标文件夹使用 `video-director`，与 Skill 名称一致：
+在本地仓库根目录用 Git 和 Python 3.10+ 运行安装脚本。脚本将当前提交安装到 `$CODEX_HOME/skills/video-director`，未设置 `CODEX_HOME` 时使用 `~/.codex/skills/video-director`。已有安装会保留。
+
+```sh
+python scripts/install_skill.py
+```
+
+To install directly from GitHub, clone the branch you want into a folder named `video-director`. These examples select this project's `mod/change` branch.
+
+也可以从 GitHub 直接将所需分支克隆到名为 `video-director` 的目录。以下示例使用本项目的 `mod/change` 分支。
 
 **macOS / Linux**
 
-```shell
-mkdir -p ~/.codex/skills
-git clone https://github.com/JiaqiChen-tju/codex-video-director.git ~/.codex/skills/video-director
+```sh
+mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
+git clone --depth 1 --branch mod/change https://github.com/East-Jiao/codex-video-director.git "${CODEX_HOME:-$HOME/.codex}/skills/video-director"
 ```
 
 **Windows PowerShell / Windows 版 PowerShell**
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.codex\skills" | Out-Null
-git clone https://github.com/JiaqiChen-tju/codex-video-director.git "$env:USERPROFILE\.codex\skills\video-director"
+$videoDirectorCodexRoot = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
+$videoDirectorSkills = Join-Path $videoDirectorCodexRoot 'skills'
+New-Item -ItemType Directory -Force $videoDirectorSkills | Out-Null
+git clone --depth 1 --branch mod/change https://github.com/East-Jiao/codex-video-director.git (Join-Path $videoDirectorSkills 'video-director')
 ```
 
-Start a new Codex conversation and type `$video-director` to use the Skill. If you have set a custom `CODEX_HOME`, put the `video-director` folder inside its `skills` folder instead.
+Open a new Codex chat and type `$video-director`. If your client discovers skills under `~/.agents/skills`, select that directory with `python scripts/install_skill.py --skills-dir ~/.agents/skills`. [Codex skill discovery](https://learn.chatgpt.com/docs/build-skills)
 
-重新开始 Codex 对话，输入 `$video-director` 即可使用。如果你设置了自定义 `CODEX_HOME`，请将 `video-director` 文件夹放进该目录下的 `skills` 文件夹。
+打开新的 Codex 对话，输入 `$video-director`。如果你的客户端从 `~/.agents/skills` 扫描用户技能，安装时可用 `python scripts/install_skill.py --skills-dir ~/.agents/skills` 指定该目录。 [Codex 技能发现路径](https://learn.chatgpt.com/docs/build-skills)
 
 ## Try it / 试着这样提需求
 
@@ -136,10 +146,53 @@ Open `work/line-review/index.html` in a browser. If your system uses the command
 
 在浏览器中打开 `work/line-review/index.html`。如果你的系统使用 `python3` 命令，请相应替换命令中的 `python`。
 
+## Render an editable Video IR project / 渲染可编辑的 Video IR 工程
+
+Before production, run `python -B scripts/video_director.py doctor` to inventory the four backends. Use `--backend ffmpeg` to check readiness for an FFmpeg-only job. The check runs without installing anything. [Environment and sandbox guide](references/environment.md)
+
+制作前可运行 `python -B scripts/video_director.py doctor` 检查四项后端。只用 FFmpeg 的项目可加 `--backend ffmpeg`，此时其余后端仍会报告状态。检查过程只读。 [环境与沙箱指南](references/environment.md)
+
+The project JSON holds creative beats, scenes, timing, animation, assets and the render graph. The CLI validates those decisions, renders the picture, aligns audio by sample and checks the exported file. Keep the project JSON, registered media and any native shot projects together when delivering editable sources.
+
+项目 JSON 记录分镜、场景、时间线、动画、素材和渲染图。命令行校验状态、渲染画面、按采样对齐声音并检测导出。交付可编辑工程时，保留项目 JSON、登记的素材与镜头原生工程。
+
+Run these commands at the repository root with Python 3.10+ and FFmpeg/ffprobe 8+. [Required codecs and filters](references/toolchains/ffmpeg.md)
+
+在仓库根目录运行以下命令。需要 Python 3.10+、FFmpeg 和 ffprobe 8+。 [所需编码器与滤镜](references/toolchains/ffmpeg.md)
+
+```sh
+python -m pip install -r requirements.txt
+python scripts/video_director.py validate examples/ir-study/project.json
+python scripts/video_director.py plan examples/ir-study/project.json --output work/ir-plan.json
+python scripts/video_director.py render examples/ir-study/project.json work/ir-export
+python scripts/video_director.py qa examples/ir-study/project.json work/ir-export/final.mp4 --review-dir work/ir-review
+```
+
+The renderer publishes `final.mp4`, `plan.json` and `qa.json` in a new output folder, alongside shot artifacts. Open `work/ir-review/index.html` to review the decoded cut boundaries and midpoints. The sample index links exact frames to storyboard, clip and scene IDs. Play the final video at normal speed to review movement and sound.
+
+渲染目录提供 `final.mp4`、`plan.json`、`qa.json` 及镜头产物。打开 `work/ir-review/index.html` 查看切点前后与镜头中间的实际成片帧。索引将帧与分镜、剪辑和场景 ID 对齐。运动和声音需要按正常速度审看。
+
+To render the example that combines Remotion, Three.js and Blender, install Node.js, run `npm ci --prefix templates` and use Blender 4.5 LTS on PATH. See the [Remotion](references/toolchains/remotion.md) and [Blender](references/toolchains/blender.md) guides for executable overrides.
+
+多后端示例依次使用 Remotion、Three.js 和 Blender。安装 Node.js 后运行 `npm ci --prefix templates`，并把 Blender 4.5 LTS 加入 PATH。也可在 [Remotion](references/toolchains/remotion.md) 与 [Blender](references/toolchains/blender.md) 指南中查看如何指定程序路径。
+
+```sh
+python scripts/video_director.py render examples/renderer-study/project.json work/renderer-study
+python -m unittest discover -s tests -v
+node --test tests/test_animation.mjs
+```
+
+The built-in IR supports one picture track with hard cuts, sample-aligned audio clips, simple 2D and 3D scenes, and a basic grade. Build custom shaders, simulations and compositing in native projects, and register their rendered shots in the IR. See the [IR contract](references/video-ir.md) and [production evaluations](evaluations/production-cases.md).
+
+内置 IR 支持单视频轨硬切、采样级音频片段、基础二维和三维场景，以及简单调色。自定义 Shader、模拟和合成在原生工程制作，渲染后的镜头登记回 IR。具体约定见 [IR 指南](references/video-ir.md) 与 [流程验收用例](evaluations/production-cases.md)。
+
 ## Project contents / 项目文件
 
 - [`SKILL.md`](SKILL.md) — The Skill's instructions / Skill 的指令
 - [`references/`](references/) — Guides for making, reviewing, and delivering videos / 视频制作、检查和交付指南
+- [`schemas/`](schemas/) — Draft 2020-12 schemas for the Video IR / Video IR 模式
+- [`scripts/video_director.py`](scripts/video_director.py) — Validate, compile, render, probe and review / 校验、编译、渲染、探测与验收入口
+- [`templates/`](templates/) — Remotion, Three.js and Blender adapters / 渲染适配模板
 - [`examples/line-study/`](examples/line-study/) — The example video project / 示例视频工程
 - [`scripts/study_frames.py`](scripts/study_frames.py) — Creates the timestamped frame page / 生成带时间点的画面预览页
 - [`scripts/archive_skillry.py`](scripts/archive_skillry.py) — Reference-library utility / 参考资料库工具
