@@ -14,16 +14,30 @@ The training refined this Skill's instructions and workflow—not Codex's underl
 
 训练和打磨的是 Skill 的指令与工作流，不是 Codex 底层模型。案例只作为创作参考，不代表 Claude 或 Fable 的官方功能。它旨在帮助你做出更精致、更有电影感的作品；每个项目都不同，成片仍需检查和调整。
 
-## What this Skill helps you do / 这个 Skill 能帮你做什么
+## Less back-and-forth, clearer video work / 减少来回沟通，让制作更清楚
 
-- **Make a new video:** Turn your idea and available material into a visual direction, a shot plan, a short test, and—when the tools and project are ready—a rendered video.<br>
-  **制作新视频：** 将想法和现有素材整理成视觉方向、镜头计划和短片试做；在工具和工程具备条件时，继续完成渲染。
-- **Improve an existing video:** Fix a specific problem—such as a rushed title, unclear action, or flat pacing—without losing the parts that already work.<br>
-  **修改已有视频：** 解决标题一闪而过、动作看不清、节奏平淡等具体问题，同时保留原片中有效的部分。
-- **Learn from a reference:** Compare a moment in a video with its prompt, then record what works and when that idea may suit another project.<br>
-  **研究参考案例：** 对照视频片段和对应提示词，记录有效做法，以及它适合迁移到什么项目。
-- **Shape the visual style:** Get concrete guidance on where to place the subject and text, how to use light and color, when to move the camera, and how long titles or animations should stay on screen.<br>
-  **打磨画面风格：** 获得具体建议：主体和文字放在哪里、怎样使用光线与颜色、何时移动镜头，以及标题或动效应停留多久。
+When a brief leaves the goal, shot order, or delivery checks unclear, you may need extra messages to restate or correct them. That takes time; with models billed per call or token, extra turns may also increase billable usage and cost. Video Director cannot guarantee fewer turns or lower costs, but a clearer process can help reduce avoidable back-and-forth.
+
+如果简报没有说清目标、镜头顺序或交付检查方式，你可能需要多轮补充和修正。这会花费额外时间；如果使用按调用次数或 Token 计费的模型，增加的轮次也可能增加计费用量和成本。Video Director 不保证一定减少轮次或降低费用，但更清晰的流程有助于减少不必要的来回。
+
+The Skill starts by reading your brief and available project materials. It makes the goal, shot structure, visual direction, and delivery checks clear, then works in stages—plan, test, refine, render, and review—so you can correct the direction early instead of repeatedly rebuilding context.
+
+Skill 会先阅读你的简报和项目素材，明确目标、镜头结构、视觉方向和交付检查方式，再分阶段规划、试做、调整、渲染和检查。这样可以尽早修正方向，帮助避免一遍遍重新说明背景和需求。
+
+### What Video Director does well / Video Director 的强项
+
+- **Turn a description into a filmable plan:** Shape an idea and available material into a story, a sequence of shots, and clear directions for each moment.<br>
+  **把描述变成可执行的片子：** 将想法和现有素材整理成故事、镜头顺序，以及每个画面的明确指导。
+- **Choose tools to fit the material:** Use FFmpeg to inspect or cut video, Remotion to build animated scenes from code, or Three.js for 3D and spatial visuals—only when they suit the task.<br>
+  **按素材选择合适工具：** 用 FFmpeg 检查或剪辑视频，用 Remotion 编写动画画面，或在需要 3D 与空间视觉时使用 Three.js；只选择适合当前任务的工具。
+- **Test the difficult moment first:** Make a representative frame or short segment, review it at the intended size and normal playback speed, and refine it before building the full video.<br>
+  **先试做最难的镜头：** 先制作一张代表帧或一小段片段，以目标尺寸和正常播放速度检查，再决定如何扩展到整部视频。
+- **Check the finished video:** Review timing, readable titles, and the exported file; provide an MP4 and editable project when requested and supported by the project setup.<br>
+  **检查成片：** 核对节奏、标题可读性和导出文件；根据用户需求和工程条件，交付 MP4 与可编辑工程。
+- **Learn from references with timecodes:** Compare a video moment with its prompt, then note how framing, light, movement, or timing works and when that idea could transfer.<br>
+  **带时间码研究参考案例：** 对照视频片段和提示词，记录构图、光线、运动或节奏为何有效，以及这种方法适合迁移到哪些场景。
+- **Improve an existing cut without losing what works:** Focus on the requested issue—such as a rushed title or unclear action—while preserving useful choices in the original.<br>
+  **修改已有片子，同时保留有效部分：** 针对标题过快、动作不清等指定问题进行调整，不丢掉原片中有用的处理。
 
 ## How reference cases become useful / 参考案例如何变成实用指导
 
