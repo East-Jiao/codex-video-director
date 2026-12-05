@@ -6,6 +6,10 @@ import sys
 
 from core.plan import compile_plan
 from core.project import atomic_json, issue, load_json, report
+from media.tools import probe
+from analysis.quality import quality_report
+from analysis.review import build_review
+from rendering.pipeline import RenderFailure, execute
 from validation.project import validate
 
 
@@ -27,22 +31,44 @@ def main(argv=None):
     for name, help_text in (
         ("validate", "Validate schema, references, timing and local asset paths"),
         ("plan", "Compile a deterministic, ordered render plan"),
+        ("render", "Render and technically verify an MP4 in a new directory"),
+        ("qa", "Compare an existing export with the IR and optionally extract exact review frames"),
     ):
         command = commands.add_parser(name, help=help_text)
         command.add_argument("project", type=Path)
         if name == "validate":
             command.add_argument("--structure-only", action="store_true", help="Allow assets not yet staged")
-        else:
+        elif name == "plan":
             command.add_argument("--output", type=Path, help="Write the plan to a separate JSON file")
+        elif name == "render":
+            command.add_argument("output", type=Path)
+        elif name == "qa":
+            command.add_argument("media", type=Path)
+            command.add_argument("--review-dir", type=Path)
+    commands.add_parser("probe", help="Read media metadata as JSON").add_argument("media", type=Path)
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "probe":
+            emit(probe(args.media.resolve(strict=True)))
+            return 0
         path, project, problems = verified_project(args.project,
-                                                  check_files=not getattr(args, "structure_only", False))
+                                                  check_files=args.command != "qa" and
+                                                  not getattr(args, "structure_only", False))
         if problems or args.command == "validate":
             emit(report(problems, phase="validation"))
             return int(bool(problems))
         plan = compile_plan(project)
+        if args.command == "render":
+            emit(execute(plan, path, args.output))
+            return 0
+        if args.command == "qa":
+            media = args.media.resolve(strict=True)
+            result = quality_report(plan, media)
+            if result["ok"] and args.review_dir:
+                result["visualReview"]["index"] = str(build_review(plan, media, args.review_dir.resolve()))
+            emit(result)
+            return int(not result["ok"])
         if args.output:
             output = args.output.resolve()
             if output == path:
@@ -50,6 +76,9 @@ def main(argv=None):
             atomic_json(output, plan)
         else:
             emit(plan)
+    except RenderFailure as exc:
+        emit(report(exc.problems, phase=args.command))
+        return 1
     except (OSError, ValueError) as exc:
         emit(report([issue("input", "", str(exc))], phase=args.command))
         return 1

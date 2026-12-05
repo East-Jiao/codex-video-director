@@ -2,9 +2,11 @@
 from fractions import Fraction
 import json
 import math
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[2]
+WINDOWS_DEVICE = re.compile(r"(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³])", re.IGNORECASE)
 
 
 def unique_fields(pairs):
@@ -38,7 +40,7 @@ def asset_path(root, name):
     # Use a single portable spelling in IR. Reject traversal and redirected files.
     parts = name.split("/")
     if any(not part or part in {".", ".."} or part[-1] in " ." or
-           PureWindowsPath(part).is_reserved() or
+           WINDOWS_DEVICE.fullmatch(part.partition(".")[0].rstrip()) or
            any(char in '<>:"\\|?*' or ord(char) < 32 for char in part)
            for part in parts):
         raise ValueError("Use a portable, project-relative asset path with forward slashes.")
