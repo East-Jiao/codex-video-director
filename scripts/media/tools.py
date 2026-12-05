@@ -37,6 +37,14 @@ def probe(path, *, count_frames=False):
     return json.loads(run([*command, "-show_format", "-show_streams", "-of", "json", str(path)]))
 
 
+def picture_timestamps(path, index):
+    command = [executable("ffprobe"), "-v", "error", "-protocol_whitelist", "file",
+               "-select_streams", str(index), "-show_frames", "-show_entries",
+               "frame=best_effort_timestamp", "-of", "json", str(path)]
+    return [fraction(frame.get("best_effort_timestamp"))
+            for frame in json.loads(run(command)).get("frames", [])]
+
+
 def video_streams(info):
     return [stream for stream in info.get("streams", []) if stream["codec_type"] == "video"
             and not stream.get("disposition", {}).get("attached_pic")]

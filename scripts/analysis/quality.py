@@ -1,6 +1,6 @@
 """Verify the export and locate visual review points in the source timeline."""
 from core.project import issue, rate, report
-from media.tools import audio_streams, ffmpeg, fraction, probe, stream_duration, video_streams
+from media.tools import audio_streams, ffmpeg, fraction, picture_timestamps, probe, stream_duration, video_streams
 
 SAMPLE_RATE = 48000
 
@@ -42,6 +42,15 @@ def quality_report(plan, path, *, decode=True):
             problems.append(issue("frame-count", "/durationFrames", f"Expected {plan['durationFrames']} decoded frames."))
         if stream_duration(video) != duration:
             problems.append(issue("video-length", "/durationFrames", f"Expected {duration} seconds of picture."))
+        clock = fraction(video.get("time_base"))
+        timestamps = picture_timestamps(path, video["index"])
+        if clock is None or len(timestamps) != plan["durationFrames"]:
+            problems.append(issue("video-clock", "/timebase", "The required frame timestamps are missing."))
+        else:
+            for frame, tick in enumerate(timestamps):
+                if tick is None or abs(tick * clock - frame / fps) > clock / 2:
+                    problems.append(issue("video-clock", "/timebase", "Unexpected presentation timestamp.", frame=frame))
+                    break
 
     if len(sounds) != int(bool(plan["audio"])):
         problems.append(issue("audio-streams", "/timeline/audio", "Audio stream count differs from the timeline."))
@@ -51,8 +60,10 @@ def quality_report(plan, path, *, decode=True):
                 or fraction(audio.get("sample_rate")) != SAMPLE_RATE):
             problems.append(issue("audio-format", "/render", "Expected AAC stereo at 48 kHz."))
         length = stream_duration(audio)
-        if length is None or abs(length - duration) > max(1024 / SAMPLE_RATE, float(1 / fps)):
+        if length is None or abs(length - duration) > fraction(1024) / SAMPLE_RATE:
             problems.append(issue("audio-length", "/timeline/audio", "Audio length differs from the picture."))
+        if fraction(audio.get("start_time")) != 0:
+            problems.append(issue("audio-clock", "/timeline/audio", "Audio must start at project time zero."))
 
     if decode and (videos or sounds):
         try:

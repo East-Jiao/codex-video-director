@@ -96,3 +96,13 @@ class PipelineTests(unittest.TestCase):
             self.render()
         self.assertEqual(raised.exception.problems[0]["clipId"], "blue-cut")
         self.assertFalse((self.root / "render").exists())
+
+    def test_qa_catches_variable_timestamps_at_the_expected_average_rate(self):
+        self.assertTrue(self.render()["ok"])
+        video = self.root / "render" / "final.mp4"
+        variable = self.root / "variable.mp4"
+        ffmpeg("-i", video, "-vf", "setpts='if(eq(N,15),PTS+240,PTS)'", "-fps_mode", "passthrough",
+               "-enc_time_base", "1:24000", "-video_track_timescale", 24000, "-c:v", "libx264", variable)
+        result = quality_report(compile_plan(self.project), variable)
+        self.assertEqual(result["video"]["avg_frame_rate"], "24000/1001")
+        self.assertEqual([(item["code"], item["frame"]) for item in result["issues"]], [("video-clock", 15)])
