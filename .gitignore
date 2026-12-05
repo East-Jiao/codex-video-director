@@ -1,0 +1,10 @@
+node_modules/
+.remotion/
+out/
+work/
+reference-library/
+__pycache__/
+.env
+.env.*
+.DS_Store
+Thumbs.db

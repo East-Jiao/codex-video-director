@@ -1,0 +1,16 @@
+{
+  "name": "video-director-line-study",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio index.jsx",
+    "render": "remotion render index.jsx LineStudy out/line-study.mp4 --codec=h264 --is-production=false"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  }
+}
