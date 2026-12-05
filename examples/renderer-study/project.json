@@ -1,0 +1,273 @@
+{
+  "schemaVersion": "1.0",
+  "id": "renderer-study",
+  "title": "Shape across renderers",
+  "canvas": {
+    "width": 320,
+    "height": 180
+  },
+  "timebase": {
+    "numerator": 12,
+    "denominator": 1
+  },
+  "durationFrames": 24,
+  "assets": [],
+  "storyboard": [
+    {
+      "id": "label",
+      "clipId": "title-cut",
+      "intent": "Introduce the shape on a dark plane.",
+      "action": "Slide the accent bar toward the title.",
+      "acceptance": [
+        "The accent moves before the cut, and the title stays readable."
+      ]
+    },
+    {
+      "id": "form",
+      "clipId": "web-cut",
+      "intent": "Reveal the silhouette as a lit volume.",
+      "action": "Turn the warm cube while keeping the cool sphere fixed.",
+      "acceptance": [
+        "The cube shows a clear change in facing angle."
+      ]
+    },
+    {
+      "id": "light",
+      "clipId": "offline-cut",
+      "intent": "Compare the same geometry with an offline light response.",
+      "action": "Repeat the turn with the same camera and compare the offline light response.",
+      "acceptance": [
+        "Both shapes remain unoccluded and the warm cube still owns the frame."
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "title-scene",
+      "backend": "remotion",
+      "durationFrames": 12,
+      "background": "#15304D",
+      "nodes": [
+        {
+          "id": "accent",
+          "kind": "rect",
+          "x": 28,
+          "y": 120,
+          "width": 120,
+          "height": 6,
+          "color": "#FFB882"
+        },
+        {
+          "id": "type",
+          "kind": "text",
+          "x": 42,
+          "y": 67,
+          "text": "Shape & Light",
+          "fontSize": 30,
+          "color": "#F3F6FC"
+        }
+      ]
+    },
+    {
+      "id": "web-scene",
+      "backend": "threejs",
+      "durationFrames": 12,
+      "background": "#15304D",
+      "camera": {
+        "position": [
+          3,
+          1.7,
+          5.5
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "fovY": 34
+      },
+      "light": {
+        "position": [
+          2,
+          4,
+          3
+        ],
+        "intensity": 8
+      },
+      "nodes": [
+        {
+          "id": "cube",
+          "kind": "box",
+          "position": [
+            -0.4,
+            0,
+            0
+          ],
+          "size": 1.6,
+          "rotationY": 0.2,
+          "color": "#E7A36E",
+          "roughness": 0.38
+        },
+        {
+          "id": "sphere",
+          "kind": "sphere",
+          "position": [
+            1.46,
+            0,
+            0
+          ],
+          "size": 0.8,
+          "color": "#7BBDD9",
+          "roughness": 0.55
+        }
+      ]
+    },
+    {
+      "id": "offline-scene",
+      "backend": "blender",
+      "durationFrames": 12,
+      "background": "#15304D",
+      "camera": {
+        "position": [
+          3,
+          1.7,
+          5.5
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "fovY": 34
+      },
+      "light": {
+        "position": [
+          2,
+          4,
+          3
+        ],
+        "intensity": 8
+      },
+      "nodes": [
+        {
+          "id": "cube",
+          "kind": "box",
+          "position": [
+            -0.4,
+            0,
+            0
+          ],
+          "size": 1.6,
+          "rotationY": 0.2,
+          "color": "#E7A36E",
+          "roughness": 0.38
+        },
+        {
+          "id": "sphere",
+          "kind": "sphere",
+          "position": [
+            1.46,
+            0,
+            0
+          ],
+          "size": 0.8,
+          "color": "#7BBDD9",
+          "roughness": 0.55
+        }
+      ]
+    }
+  ],
+  "timeline": {
+    "video": [
+      {
+        "id": "title-cut",
+        "sceneId": "title-scene",
+        "startFrame": 0,
+        "sourceInFrame": 2,
+        "durationFrames": 8
+      },
+      {
+        "id": "web-cut",
+        "sceneId": "web-scene",
+        "startFrame": 8,
+        "sourceInFrame": 2,
+        "durationFrames": 8
+      },
+      {
+        "id": "offline-cut",
+        "sceneId": "offline-scene",
+        "startFrame": 16,
+        "sourceInFrame": 2,
+        "durationFrames": 8
+      }
+    ],
+    "audio": []
+  },
+  "animations": [
+    {
+      "id": "slide",
+      "sceneId": "title-scene",
+      "nodeId": "accent",
+      "property": "x",
+      "keys": [
+        {
+          "frame": 0,
+          "value": 8,
+          "easing": "smoothstep"
+        },
+        {
+          "frame": 10,
+          "value": 72
+        }
+      ]
+    },
+    {
+      "id": "web-spin",
+      "sceneId": "web-scene",
+      "nodeId": "cube",
+      "property": "rotationY",
+      "keys": [
+        {
+          "frame": 0,
+          "value": 0.1,
+          "easing": "smoothstep"
+        },
+        {
+          "frame": 11,
+          "value": 1.3
+        }
+      ]
+    },
+    {
+      "id": "offline-spin",
+      "sceneId": "offline-scene",
+      "nodeId": "cube",
+      "property": "rotationY",
+      "keys": [
+        {
+          "frame": 0,
+          "value": 0.1,
+          "easing": "smoothstep"
+        },
+        {
+          "frame": 11,
+          "value": 1.3
+        }
+      ]
+    }
+  ],
+  "render": {
+    "output": "export",
+    "passes": [
+      {
+        "id": "picture",
+        "kind": "video"
+      },
+      {
+        "id": "export",
+        "kind": "encode",
+        "video": "picture"
+      }
+    ]
+  }
+}
