@@ -138,6 +138,10 @@ Open `work/line-review/index.html` in a browser. If your system uses the command
 
 ## Render an editable Video IR project / 渲染可编辑的 Video IR 工程
 
+Before production, run `python -B scripts/video_director.py doctor` to inventory the four backends. Use `--backend ffmpeg` to check readiness for an FFmpeg-only job. The check runs without installing anything. [Environment and sandbox guide](references/environment.md)
+
+制作前可运行 `python -B scripts/video_director.py doctor` 检查四项后端。只用 FFmpeg 的项目可加 `--backend ffmpeg`，此时其余后端仍会报告状态。检查过程只读。 [环境与沙箱指南](references/environment.md)
+
 The project JSON holds creative beats, scenes, timing, animation, assets and the render graph. The CLI validates those decisions, renders the picture, aligns audio by sample and checks the exported file. Keep the project JSON, registered media and any native shot projects together when delivering editable sources.
 
 项目 JSON 记录分镜、场景、时间线、动画、素材和渲染图。命令行校验状态、渲染画面、按采样对齐声音并检测导出。交付可编辑工程时，保留项目 JSON、登记的素材与镜头原生工程。
