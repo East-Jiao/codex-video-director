@@ -68,27 +68,37 @@ These are working goals, not guaranteed results. The Skill does not promise a fi
 
 ## Install / 安装
 
-Clone this repository into Codex's personal skills folder. The destination folder name `video-director` matches the Skill name:
+From a local checkout, run the installer with Git and Python 3.10+. It installs the current committed revision into `$CODEX_HOME/skills/video-director`, or `~/.codex/skills/video-director` when `CODEX_HOME` is unset. Existing installations are preserved.
 
-将本仓库克隆到 Codex 的个人 Skills 文件夹。目标文件夹使用 `video-director`，与 Skill 名称一致：
+在本地仓库根目录用 Git 和 Python 3.10+ 运行安装脚本。脚本将当前提交安装到 `$CODEX_HOME/skills/video-director`，未设置 `CODEX_HOME` 时使用 `~/.codex/skills/video-director`。已有安装会保留。
+
+```sh
+python scripts/install_skill.py
+```
+
+To install directly from GitHub, clone the branch you want into a folder named `video-director`. These examples select this project's `mod/change` branch.
+
+也可以从 GitHub 直接将所需分支克隆到名为 `video-director` 的目录。以下示例使用本项目的 `mod/change` 分支。
 
 **macOS / Linux**
 
-```shell
-mkdir -p ~/.codex/skills
-git clone https://github.com/JiaqiChen-tju/codex-video-director.git ~/.codex/skills/video-director
+```sh
+mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
+git clone --depth 1 --branch mod/change https://github.com/East-Jiao/codex-video-director.git "${CODEX_HOME:-$HOME/.codex}/skills/video-director"
 ```
 
 **Windows PowerShell / Windows 版 PowerShell**
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.codex\skills" | Out-Null
-git clone https://github.com/JiaqiChen-tju/codex-video-director.git "$env:USERPROFILE\.codex\skills\video-director"
+$videoDirectorCodexRoot = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
+$videoDirectorSkills = Join-Path $videoDirectorCodexRoot 'skills'
+New-Item -ItemType Directory -Force $videoDirectorSkills | Out-Null
+git clone --depth 1 --branch mod/change https://github.com/East-Jiao/codex-video-director.git (Join-Path $videoDirectorSkills 'video-director')
 ```
 
-Start a new Codex conversation and type `$video-director` to use the Skill. If you have set a custom `CODEX_HOME`, put the `video-director` folder inside its `skills` folder instead.
+Open a new Codex chat and type `$video-director`. If your client discovers skills under `~/.agents/skills`, select that directory with `python scripts/install_skill.py --skills-dir ~/.agents/skills`. [Codex skill discovery](https://learn.chatgpt.com/docs/build-skills)
 
-重新开始 Codex 对话，输入 `$video-director` 即可使用。如果你设置了自定义 `CODEX_HOME`，请将 `video-director` 文件夹放进该目录下的 `skills` 文件夹。
+打开新的 Codex 对话，输入 `$video-director`。如果你的客户端从 `~/.agents/skills` 扫描用户技能，安装时可用 `python scripts/install_skill.py --skills-dir ~/.agents/skills` 指定该目录。 [Codex 技能发现路径](https://learn.chatgpt.com/docs/build-skills)
 
 ## Try it / 试着这样提需求
 
