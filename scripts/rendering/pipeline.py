@@ -26,8 +26,10 @@ def render_video(plan, project_path, stage):
                 render_scene(plan, clip, directory)
         except (OSError, ValueError) as exc:
             location = {key: clip[key] for key in ("sceneId", "assetId") if key in clip}
-            raise RenderFailure([issue("render-clip", f"/timeline/video/{index}", str(exc),
-                                       clipId=clip["id"], frame=clip["startFrame"], **location)]) from exc
+            timeline_index = clip.get("timelineIndex", index)
+            frame = plan.get("projectStartFrame", 0) + clip["startFrame"]
+            raise RenderFailure([issue("render-clip", f"/timeline/video/{timeline_index}", str(exc),
+                                       clipId=clip["id"], frame=frame, **location)]) from exc
 
 
 def render_audio(plan, project_path, stage, output):
@@ -35,13 +37,17 @@ def render_audio(plan, project_path, stage, output):
     audio.mkdir()
     cuts = []
     fps = ffmpeg.rate(plan)
+    start = plan.get("projectStartFrame")
+    window = (start, start + plan["durationFrames"]) if start is not None else None
     for index, clip in enumerate(plan["audio"]):
         cut = audio / f"{clip['id']}.wav"
         try:
-            ffmpeg.cut_audio(clip, fps, project_path.parent, cut)
+            ffmpeg.cut_audio(clip, fps, project_path.parent, cut, window=window)
         except (OSError, ValueError) as exc:
-            raise RenderFailure([issue("render-audio-clip", f"/timeline/audio/{index}", str(exc),
-                                       clipId=clip["id"], assetId=clip["assetId"], frame=clip["startFrame"])]) from exc
+            timeline_index = clip.get("timelineIndex", index)
+            frame = max(start or 0, clip["startFrame"])
+            raise RenderFailure([issue("render-audio-clip", f"/timeline/audio/{timeline_index}", str(exc),
+                                       clipId=clip["id"], assetId=clip["assetId"], frame=frame)]) from exc
         cuts.append(cut)
     ffmpeg.mix_audio(plan, cuts, output)
 
@@ -52,6 +58,8 @@ def execute(plan, project_path, output):
     output = output.resolve()
     if output.exists():
         raise ValueError("Choose a new render directory.")
+    preview = "projectStartFrame" in plan
+    filename = "preview.mp4" if preview else "final.mp4"
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".video-render-", dir=output.parent) as temp:
         stage = Path(temp) / "result"
@@ -72,7 +80,7 @@ def execute(plan, project_path, output):
                     path = stage / f"{name}.nut"
                     ffmpeg.grade(plan, item, results[item["input"]], path)
                 else:
-                    path = stage / "final.mp4"
+                    path = stage / filename
                     ffmpeg.encode(plan, results[item["video"]], results.get(item.get("audio")), path)
             except RenderFailure:
                 raise
@@ -86,4 +94,9 @@ def execute(plan, project_path, output):
         if output.exists():
             raise ValueError("The render directory was created by another process.")
         stage.rename(output)
-    return report([], phase="render", video=str(output / "final.mp4"), qa=str(output / "qa.json"))
+    result = report([], phase="preview" if preview else "render", video=str(output / filename),
+                    qa=str(output / "qa.json"))
+    if preview:
+        start = plan["projectStartFrame"]
+        result["projectFrames"] = {"start": start, "endExclusive": start + plan["durationFrames"]}
+    return result

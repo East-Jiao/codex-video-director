@@ -27,6 +27,8 @@ class EnvironmentTests(unittest.TestCase):
         for mock in (
             patch("validation.environment.TEMPLATES", self.templates),
             patch("validation.environment.ffmpeg_check", return_value={"status": "available"}),
+            patch("validation.environment.schema_dependencies"),
+            patch.dict("validation.environment.os.environ", {"VIDEO_DIRECTOR_BROWSER": ""}),
             patch("validation.environment.command_check", side_effect=lambda name, *args, **kwargs:
                   node_and_blender[name].copy()),
         ):
@@ -39,6 +41,18 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(report["checks"]["remotion"]["status"], "missing")
         self.assertFalse(report["checks"]["threejs"]["required"])
         self.assertFalse(report["checks"]["blender"]["required"])
+        self.assertTrue(report["dependenciesOk"])
+        self.assertEqual(report["renderTests"]["ffmpeg"]["status"], "not-tested")
+
+    def test_missing_validation_blocks_ffmpeg_project_and_smoke_test(self):
+        directory = self.templates / "output"
+        with patch("validation.environment.schema_dependencies", side_effect=ValueError("Install jsonschema")):
+            report = inspect_environment(["ffmpeg"], directory)
+        self.assertFalse(report["dependenciesOk"])
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["checks"]["python"]["status"], "unusable")
+        self.assertEqual(report["renderTests"]["ffmpeg"]["status"], "blocked")
+        self.assertFalse(directory.exists())
 
     def test_browser_backend_needs_shared_template_dependencies(self):
         atomic_json(self.templates / "node_modules/remotion/package.json", {"version": "4.0.548"})
@@ -53,6 +67,20 @@ class EnvironmentTests(unittest.TestCase):
         report = inspect_environment(None)
         self.assertFalse(report["ok"])
         self.assertTrue(report["checks"]["blender"]["required"])
+
+    def test_smoke_checks_only_the_requested_browser_renderer_and_never_downloads(self):
+        for name, version in (("remotion", "4.0.548"), ("three", "0.180.0")):
+            atomic_json(self.templates / f"node_modules/{name}/package.json", {"version": version})
+        directory = self.templates / "output"
+        with patch("validation.project.validate", return_value=[]), patch("rendering.pipeline.execute") as execute:
+            report = inspect_environment(["threejs"], directory)
+        self.assertTrue(report["dependenciesOk"])
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["renderTests"]["ffmpeg"]["status"], "passed")
+        self.assertEqual(report["renderTests"]["threejs"]["status"], "blocked")
+        self.assertEqual(report["renderTests"]["remotion"]["status"], "not-tested")
+        execute.assert_called_once()
+        self.assertEqual(list(directory.iterdir()), [])
 
 
 class FFmpegCheckTests(unittest.TestCase):

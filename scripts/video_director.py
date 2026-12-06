@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 
-from core.plan import compile_plan
+from core.plan import compile_plan, preview_plan
 from core.project import atomic_json, issue, load_json, report
 from media.tools import probe
 from analysis.quality import quality_report
@@ -46,27 +46,40 @@ def main(argv=None):
         elif name == "qa":
             command.add_argument("media", type=Path)
             command.add_argument("--review-dir", type=Path)
+    preview = commands.add_parser("preview", help="Render one cut or a project frame range to a new directory")
+    preview.add_argument("project", type=Path)
+    preview.add_argument("output", type=Path)
+    selection = preview.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--clip", metavar="ID", help="Video clip ID")
+    selection.add_argument("--frames", nargs=2, type=int, metavar=("START", "END"),
+                           help="Zero-based project frames, excluding END")
     commands.add_parser("probe", help="Read media metadata as JSON").add_argument("media", type=Path)
     doctor = commands.add_parser("doctor", help="Inspect local render dependencies without installing them")
     doctor.add_argument("--backend", choices=BACKENDS, action="append",
                         help="Require selected backends. Omit to require all four.")
+    doctor.add_argument("--smoke-test", type=Path, metavar="DIRECTORY",
+                        help="Render bundled samples in a temporary subfolder of a writable directory")
     args = parser.parse_args(argv)
 
     try:
         if args.command == "doctor":
-            result = inspect_environment(args.backend)
+            result = inspect_environment(args.backend, args.smoke_test)
             emit(result)
             return int(not result["ok"])
         if args.command == "probe":
             emit(probe(args.media.resolve(strict=True)))
             return 0
         path, project, problems = verified_project(args.project,
-                                                  check_files=args.command != "qa" and
+                                                  check_files=args.command not in {"qa", "preview"} and
                                                   not getattr(args, "structure_only", False))
         if problems or args.command == "validate":
             emit(report(problems, phase="validation"))
             return int(bool(problems))
         plan = compile_plan(project)
+        if args.command == "preview":
+            plan = preview_plan(plan, clip_id=args.clip, frames=args.frames)
+            emit(execute(plan, path, args.output))
+            return 0
         if args.command == "render":
             emit(execute(plan, path, args.output))
             return 0

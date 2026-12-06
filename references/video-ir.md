@@ -30,3 +30,12 @@ python scripts/video_director.py plan path/to/project.json --output work/plan.js
 ```
 
 `--structure-only` 适用于规划阶段素材尚未入库的情况。执行渲染时必须有可读取文件和符合轨道要求的流。校验输出提供 `code`、JSON Pointer `path` 和可用的 ID 或帧号。由 `plan.json` 查执行顺序，由 `project.json` 调整状态。
+
+## 局部预览
+
+```sh
+python scripts/video_director.py preview examples/ir-study/project.json work/one-cut --clip blue-cut
+python scripts/video_director.py preview examples/ir-study/project.json work/cut-boundary --frames 20 29
+```
+
+`--clip` 使用视频剪辑 ID，`--frames START END` 使用项目帧号，包含起始帧、排除结束帧。每次使用新输出目录。预览只渲染选中的画面和相交音轨，保留源入点、动画、调色与音频淡入淡出。区间没有相交音轨时，`preview.mp4` 为无声。范围外的素材可以稍后入库。`qa.json` 中的 `frame` 是预览帧号，`projectFrame` 是原始项目帧号。正式交付使用 `render` 完整导出。
