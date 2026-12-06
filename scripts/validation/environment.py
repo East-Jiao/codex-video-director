@@ -8,8 +8,10 @@ from subprocess import TimeoutExpired
 
 from core.project import ROOT, TEMPLATES, load_json
 from media.tools import run
+from validation.project import schema_dependencies
 
 BACKENDS = ("ffmpeg", "remotion", "threejs", "blender")
+BROWSER_BACKENDS = {"remotion", "threejs"}
 
 
 def command_check(name, flag, *, override=None):
@@ -68,11 +70,70 @@ def package_check(packages, node):
     return {"status": status, "packages": versions}
 
 
-def inspect_environment(backends):
-    required = set(backends or BACKENDS)
-    required.add("ffmpeg")
-    if required.intersection({"remotion", "threejs"}):
-        required.update(("remotion", "threejs"))
+def python_check():
+    try:
+        schema_dependencies()
+    except (OSError, ValueError) as exc:
+        cause = exc.__cause__
+        result = {"status": "unusable", "message": str(exc), "requirements": str(ROOT / "requirements.txt")}
+        if isinstance(cause, ModuleNotFoundError):
+            result.update(status="missing", module=cause.name)
+        return result
+    return {"status": "available"}
+
+
+def smoke_tests(requested, checks, browser, directory):
+    from tempfile import TemporaryDirectory
+
+    from core.plan import compile_plan, preview_plan
+    from rendering.pipeline import RenderFailure, execute
+    from validation.project import validate
+
+    results = {}
+    for name in BACKENDS:
+        required = name in requested
+        results[name] = {"status": "not-tested", "required": required}
+        if not required or directory is None:
+            continue
+        prerequisites = {"python", "ffmpeg", name}
+        if name in BROWSER_BACKENDS:
+            prerequisites.update(BROWSER_BACKENDS)
+        missing = sorted(key for key in prerequisites if checks[key]["status"] != "available")
+        if missing:
+            results[name].update(status="blocked", message="Unavailable dependencies: " + ", ".join(missing))
+            continue
+        if name in BROWSER_BACKENDS and not browser["path"]:
+            results[name].update(status="blocked", message="Set VIDEO_DIRECTOR_BROWSER to an installed Chrome or Chromium executable.")
+            continue
+
+        example = "ir-study" if name == "ffmpeg" else "renderer-study"
+        path = ROOT / "examples" / example / "project.json"
+        try:
+            project = load_json(path)
+            problems = validate(project, path.parent)
+            if problems:
+                raise RenderFailure(problems)
+            plan = compile_plan(project)
+            start = next(clip["startFrame"] for clip in plan["video"] if clip["backend"] == name)
+            plan = preview_plan(plan, frames=(start, start + 2))
+            directory.mkdir(parents=True, exist_ok=True)
+            with TemporaryDirectory(prefix=".video-doctor-", dir=directory) as temporary:
+                execute(plan, path, Path(temporary) / "render")
+        except RenderFailure as exc:
+            results[name].update(status="failed", issues=exc.problems)
+        except (OSError, ValueError) as exc:
+            results[name].update(status="failed", message=str(exc))
+        else:
+            results[name]["status"] = "passed"
+    return results
+
+
+def inspect_environment(backends, smoke_directory=None):
+    requested = set(backends or BACKENDS) | {"ffmpeg"}
+    uses_browser = bool(requested & BROWSER_BACKENDS)
+    required = requested | {"python"}
+    if uses_browser:
+        required |= BROWSER_BACKENDS
 
     node = command_check("node", "--version")
     packages = load_json(TEMPLATES / "package.json")["dependencies"]
@@ -83,22 +144,32 @@ def inspect_environment(backends):
             blender.update(status="unusable", message="The supplied adapter requires Blender 4.5 or newer.")
 
     checks = {
+        "python": python_check(),
         "ffmpeg": ffmpeg_check(),
         "remotion": package_check({name: version for name, version in packages.items() if name != "three"}, node),
         "threejs": package_check({"three": packages["three"]}, node),
         "blender": blender,
     }
-    browser = os.environ.get("VIDEO_DIRECTOR_BROWSER")
+    override = os.environ.get("VIDEO_DIRECTOR_BROWSER") or None
+    browser = {"override": override, "path": shutil.which(override) if override else None}
     for name, check in checks.items():
         check["required"] = name in required
+    dependencies_ok = all(checks[name]["status"] == "available" for name in required)
+    if uses_browser and override and not browser["path"]:
+        dependencies_ok = False
+        browser["message"] = "VIDEO_DIRECTOR_BROWSER does not identify an installed executable."
+    render_tests = smoke_tests(requested, checks, browser, smoke_directory)
+    browser["renderTested"] = any(render_tests[name]["status"] in {"passed", "failed"} for name in BROWSER_BACKENDS)
     return {
-        "ok": all(checks[name]["status"] == "available" for name in required),
+        "ok": dependencies_ok and (smoke_directory is None or
+                                   all(render_tests[name]["status"] == "passed" for name in requested)),
+        "dependenciesOk": dependencies_ok,
         "phase": "doctor",
         "host": {"platform": platform.system(), "architecture": platform.machine(),
                  "cwd": str(Path.cwd()), "skillRoot": str(ROOT), "python": platform.python_version()},
         "checks": checks,
+        "renderTests": render_tests,
         "node": node,
         "npmPath": shutil.which("npm.cmd" if os.name == "nt" else "npm"),
-        "browser": {"override": browser, "path": shutil.which(browser) if browser else None,
-                    "renderTested": False},
+        "browser": browser,
     }

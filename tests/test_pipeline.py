@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from analysis.quality import quality_report
 from analysis.review import build_review
-from core.plan import compile_plan
+from core.plan import compile_plan, preview_plan
 from core.project import atomic_json, load_json
 from media.tools import ffmpeg, probe, video_streams
 from rendering.pipeline import RenderFailure, execute
@@ -85,6 +85,39 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(max(map(abs, values[72072 * 2:])), 0)
         stream = video_streams(probe(self.root / "render" / "final.mp4", count_frames=True))[0]
         self.assertEqual(stream["nb_read_frames"], "48")
+
+        preview = preview_plan(compile_plan(self.project), frames=(14, 34))
+        execute(preview, self.path, self.root / "preview")
+        local_data = subprocess.check_output([
+            "ffmpeg", "-v", "error", "-i", str(self.root / "preview/mix.wav"), "-f", "f32le", "-"
+        ])
+        self.assertEqual(local_data, data[28028 * 8:68068 * 8])
+
+    def test_preview_cli_renders_cross_cut_and_reports_original_frames(self):
+        atomic_json(self.path, self.project)
+        preview_dir = self.root / "preview"
+        subprocess.run([sys.executable, str(ROOT / "scripts/video_director.py"), "preview", str(self.path),
+                        str(preview_dir), "--frames", "23", "25"], capture_output=True, check=True)
+        qa = load_json(preview_dir / "qa.json")
+        self.assertEqual(qa["video"]["nb_read_frames"], "2")
+        locations = qa["visualReview"]["samples"]
+        self.assertEqual([(item["frame"], item["projectFrame"], item["clipId"]) for item in locations],
+                         [(0, 23, "blue-cut"), (1, 24, "orange-cut")])
+        plan = load_json(preview_dir / "plan.json")
+        self.assertEqual([item["sourceInFrame"] for item in plan["video"]], [23, 0])
+        self.assertTrue((preview_dir / "preview.mp4").is_file())
+
+    def test_preview_by_clip_skips_unstaged_assets_outside_selection(self):
+        self.project["assets"] = [{"id": "unstaged", "kind": "video", "path": "unstaged.mp4"}]
+        clip = self.project["timeline"]["video"][0]
+        del clip["sceneId"]
+        clip["assetId"] = "unstaged"
+        atomic_json(self.path, self.project)
+        preview_dir = self.root / "preview"
+        subprocess.run([sys.executable, str(ROOT / "scripts/video_director.py"), "preview", str(self.path),
+                        str(preview_dir), "--clip", "orange-cut"], capture_output=True, check=True)
+        plan = load_json(preview_dir / "plan.json")
+        self.assertEqual([clip["id"] for clip in plan["video"]], ["orange-cut"])
 
     def test_failed_trim_publishes_no_partial_directory(self):
         ffmpeg("-f", "lavfi", "-i", "testsrc2=s=160x90:r=24:d=0.2", "-c:v", "libx264", self.root / "short.mp4")

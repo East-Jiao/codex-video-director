@@ -37,3 +37,37 @@ def compile_plan(project):
         "passes": [passes[key] for key in order],
         "output": project["render"]["output"],
     }
+
+
+def preview_plan(plan, *, clip_id=None, frames=None):
+    if clip_id is not None:
+        clip = next((item for item in plan["video"] if item["id"] == clip_id), None)
+        if clip is None:
+            raise ValueError(f"Unknown video clip: {clip_id!r}.")
+        start = clip["startFrame"]
+        end = start + clip["durationFrames"]
+    else:
+        start, end = frames
+    if not 0 <= start < end <= plan["durationFrames"]:
+        raise ValueError(f"Use 0 <= START < END <= {plan['durationFrames']}.")
+
+    video = []
+    for index, clip in enumerate(plan["video"]):
+        clip_start = max(start, clip["startFrame"])
+        clip_end = min(end, clip["startFrame"] + clip["durationFrames"])
+        if clip_start < clip_end:
+            source_in = clip["sourceInFrame"]
+            if clip.get("asset", {}).get("kind") != "image":
+                source_in += clip_start - clip["startFrame"]
+            video.append({**clip, "timelineIndex": index, "startFrame": clip_start - start,
+                          "sourceInFrame": source_in,
+                          "durationFrames": clip_end - clip_start})
+    # Keep the audio clips on the original clock so fades and sample rounding survive the cut.
+    audio = [{**clip, "timelineIndex": index} for index, clip in enumerate(plan["audio"])
+             if clip["startFrame"] < end and clip["startFrame"] + clip["durationFrames"] > start]
+    passes = plan["passes"] if audio else [
+        {key: value for key, value in item.items() if key != "audio"}
+        for item in plan["passes"] if item["kind"] != "audio"
+    ]
+    return {**plan, "projectStartFrame": start, "durationFrames": end - start,
+            "video": video, "audio": audio, "passes": passes}

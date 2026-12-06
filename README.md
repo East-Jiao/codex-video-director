@@ -20,9 +20,9 @@ When a brief leaves the goal, shot order, or delivery checks unclear, you may ne
 
 如果简报没有说清目标、镜头顺序或交付检查方式，你可能需要多轮补充和修正。这会花费额外时间；如果使用按调用次数或 Token 计费的模型，增加的轮次也可能增加计费用量和成本。Video Director 不保证一定减少轮次或降低费用，但更清晰的流程有助于减少不必要的来回。
 
-The Skill's first response analyzes your brief, materials and relevant production references. It proposes shot choices, a technical approach and review criteria, then asks you to resolve open decisions before production starts.
+The Skill's first response analyzes your brief, materials and relevant production references. It asks about decisions that materially affect delivery or could cause significant rework. Reversible choices can be tested in a short preview with the assumptions stated.
 
-Skill 首轮结合简报、项目素材与相关技术参考，分析镜头选择、实现方式和验收依据。若仍有模糊或缺失的项目决定，先征求意见，再开始制作。
+Skill 首轮结合简报、项目素材与相关技术参考，分析镜头选择、实现方式和验收依据。对实质影响交付或可能造成明显返工的决定集中提问。可逆的选择可以先说明假设，再做短样验证。
 
 ### What Video Director does well / Video Director 的强项
 
@@ -148,9 +148,9 @@ Open `work/line-review/index.html` in a browser. If your system uses the command
 
 ## Render an editable Video IR project / 渲染可编辑的 Video IR 工程
 
-Before production, run `python -B scripts/video_director.py doctor` to inventory the four backends. Use `--backend ffmpeg` to check readiness for an FFmpeg-only job. The check runs without installing anything. [Environment and sandbox guide](references/environment.md)
+Before production, run `python -B scripts/video_director.py doctor --backend ffmpeg` for an FFmpeg project. It checks the current Python validation dependencies and the required renderer. Add `--smoke-test work` to verify a short render. Browser smoke tests use the installed executable specified by `VIDEO_DIRECTOR_BROWSER`. [Environment and sandbox guide](references/environment.md)
 
-制作前可运行 `python -B scripts/video_director.py doctor` 检查四项后端。只用 FFmpeg 的项目可加 `--backend ffmpeg`，此时其余后端仍会报告状态。检查过程只读。 [环境与沙箱指南](references/environment.md)
+只用 FFmpeg 的项目可先运行 `python -B scripts/video_director.py doctor --backend ffmpeg`。它检查当前 Python 的校验依赖及所需后端。加 `--smoke-test work` 可验证能否实际渲染。浏览器后端试渲染会使用 `VIDEO_DIRECTOR_BROWSER` 指定的本机程序。 [环境与沙箱指南](references/environment.md)
 
 The project JSON holds creative beats, scenes, timing, animation, assets and the render graph. The CLI validates those decisions, renders the picture, aligns audio by sample and checks the exported file. Keep the project JSON, registered media and any native shot projects together when delivering editable sources.
 
@@ -164,6 +164,7 @@ Run these commands at the repository root with Python 3.10+ and FFmpeg/ffprobe 8
 python -m pip install -r requirements.txt
 python scripts/video_director.py validate examples/ir-study/project.json
 python scripts/video_director.py plan examples/ir-study/project.json --output work/ir-plan.json
+python scripts/video_director.py preview examples/ir-study/project.json work/ir-preview --frames 20 29
 python scripts/video_director.py render examples/ir-study/project.json work/ir-export
 python scripts/video_director.py qa examples/ir-study/project.json work/ir-export/final.mp4 --review-dir work/ir-review
 ```
@@ -171,6 +172,10 @@ python scripts/video_director.py qa examples/ir-study/project.json work/ir-expor
 The renderer publishes `final.mp4`, `plan.json` and `qa.json` in a new output folder, alongside shot artifacts. Open `work/ir-review/index.html` to review the decoded cut boundaries and midpoints. The sample index links exact frames to storyboard, clip and scene IDs. Play the final video at normal speed to review movement and sound.
 
 渲染目录提供 `final.mp4`、`plan.json`、`qa.json` 及镜头产物。打开 `work/ir-review/index.html` 查看切点前后与镜头中间的实际成片帧。索引将帧与分镜、剪辑和场景 ID 对齐。运动和声音需要按正常速度审看。
+
+The preview command writes `preview.mp4`. It accepts a zero-based frame range with an exclusive end, or `--clip blue-cut` to render a single cut. Choose a new output directory on each run.
+
+预览命令输出 `preview.mp4`。可以指定从零起算的帧区间，结束帧不包含在内，也可以用 `--clip blue-cut` 预览单个剪辑。每次运行使用新输出目录。
 
 To render the example that combines Remotion, Three.js and Blender, install Node.js, run `npm ci --prefix templates` and use Blender 4.5 LTS on PATH. See the [Remotion](references/toolchains/remotion.md) and [Blender](references/toolchains/blender.md) guides for executable overrides.
 
@@ -191,7 +196,7 @@ The built-in IR supports one picture track with hard cuts, sample-aligned audio 
 - [`SKILL.md`](SKILL.md) — The Skill's instructions / Skill 的指令
 - [`references/`](references/) — Guides for making, reviewing, and delivering videos / 视频制作、检查和交付指南
 - [`schemas/`](schemas/) — Draft 2020-12 schemas for the Video IR / Video IR 模式
-- [`scripts/video_director.py`](scripts/video_director.py) — Validate, compile, render, probe and review / 校验、编译、渲染、探测与验收入口
+- [`scripts/video_director.py`](scripts/video_director.py) — Validate, compile, preview, render, probe and review / 校验、编译、预览、渲染、探测与验收入口
 - [`templates/`](templates/) — Remotion, Three.js and Blender adapters / 渲染适配模板
 - [`examples/line-study/`](examples/line-study/) — The example video project / 示例视频工程
 - [`scripts/study_frames.py`](scripts/study_frames.py) — Creates the timestamped frame page / 生成带时间点的画面预览页

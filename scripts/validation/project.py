@@ -4,12 +4,17 @@ from graphlib import CycleError, TopologicalSorter
 from core.project import ROOT, asset_path, issue, load_json, rate
 
 
-def schema_issues(project):
+def schema_dependencies():
     try:
         from jsonschema import Draft202012Validator
         from referencing import Registry, Resource
     except ImportError as exc:
         raise ValueError("Install the validation dependencies with: python -m pip install -r requirements.txt") from exc
+    return Draft202012Validator, Registry, Resource
+
+
+def schema_issues(project):
+    Draft202012Validator, Registry, Resource = schema_dependencies()
     schemas = [load_json(path) for path in sorted((ROOT / "schemas").glob("*.schema.json"))]
     registry = Registry().with_resources((schema["$id"], Resource.from_contents(schema))
                                          for schema in schemas)

@@ -66,20 +66,25 @@ def samples(frame, fps):
     return round(frame * SAMPLE_RATE / fps)
 
 
-def cut_audio(clip, fps, root, output):
+def cut_audio(clip, fps, root, output, *, window=None):
     source = asset_path(root, clip["asset"]["path"])
     streams = audio_streams(probe(source))
     if not streams:
         raise ValueError("The source contains no audio stream.")
     start, offset, frames = clip["startFrame"], clip["sourceInFrame"], clip["durationFrames"]
-    length = samples(start + frames, fps) - samples(start, fps)
+    start_sample = samples(start, fps)
+    length = samples(start + frames, fps) - start_sample
+    trim_start, trim_end = 0, length
+    if window is not None:
+        trim_start = max(0, samples(window[0], fps) - start_sample)
+        trim_end = min(length, samples(window[1], fps) - start_sample)
     offset_samples = samples(offset, fps)
     fade_in = samples(start + clip.get("fadeInFrames", 0), fps) - samples(start, fps)
     fade_out = samples(start + frames, fps) - samples(start + frames - clip.get("fadeOutFrames", 0), fps)
     filters = [
         f"aresample={SAMPLE_RATE}",
         "aformat=sample_fmts=flt:channel_layouts=stereo",
-        f"atrim=start_sample={offset_samples}:end_sample={offset_samples + length}",
+        f"atrim=start_sample={offset_samples}:end_sample={offset_samples + trim_end}",
         "asetpts=N/SR/TB",
         f"volume={clip.get('gainDb', 0)}dB",
     ]
@@ -87,21 +92,26 @@ def cut_audio(clip, fps, root, output):
         filters.append(f"afade=t=in:ss=0:ns={fade_in}")
     if fade_out:
         filters.append(f"afade=t=out:ss={length - fade_out}:ns={fade_out}")
+    if trim_start:
+        filters.extend((f"atrim=start_sample={trim_start}", "asetpts=N/SR/TB"))
     ffmpeg("-protocol_whitelist", "file", "-i", source, "-map", f"0:{streams[0]['index']}",
            "-af", ",".join(filters), "-c:a", "pcm_f32le", output)
-    audio = audio_streams(probe(output))[0]
-    if stream_duration(audio) != fraction(length) / SAMPLE_RATE:
-        raise ValueError(f"Source is shorter than the requested {length}-sample audio range.")
+    requested = trim_end - trim_start
+    streams = audio_streams(probe(output))
+    if not streams or stream_duration(streams[0]) != fraction(requested) / SAMPLE_RATE:
+        raise ValueError(f"Source is shorter than the requested {requested}-sample audio range.")
 
 
 def mix_audio(plan, cuts, output):
     fps = rate(plan)
-    duration = samples(plan["durationFrames"], fps)
+    start = plan.get("projectStartFrame", 0)
+    start_sample = samples(start, fps)
+    duration = samples(start + plan["durationFrames"], fps) - start_sample
     inputs, filters, ports = [], [], []
     for index, (clip, path) in enumerate(zip(plan["audio"], cuts, strict=True)):
         inputs.extend(("-i", path))
         port = f"[a{index}]"
-        delay = samples(clip["startFrame"], fps)
+        delay = max(0, samples(clip["startFrame"], fps) - start_sample)
         filters.append(f"[{index}:a]adelay={delay}S:all=1{port}")
         ports.append(port)
     filters.append(f"{''.join(ports)}amix=inputs={len(ports)}:normalize=0:duration=longest,"

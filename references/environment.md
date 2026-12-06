@@ -4,7 +4,7 @@
 
 ## 只读探测
 
-从技能目录运行 `doctor`。它会检查 FFmpeg/ffprobe 版本和本仓库使用的编码、缩放能力，读取模板所锁定的 Remotion 与 Three.js 包版本，以及运行 Blender 的版本命令。探测期间只读取文件和执行版本或能力查询。
+从技能目录运行 `doctor`。它在当前 Python 下检查项目校验所需的 `jsonschema` 及其依赖，检查 FFmpeg/ffprobe 的版本和编码、缩放能力，读取模板所锁定的 Remotion 与 Three.js 包版本，以及运行 Blender 的版本命令。不带 `--smoke-test` 时只执行依赖探测。
 
 ```sh
 python -B scripts/video_director.py doctor
@@ -14,7 +14,16 @@ python -B scripts/video_director.py doctor --backend remotion --backend blender
 
 省略 `--backend` 时，四项都计入检查结果。加参数后仍报告四项，只将本次所需项计入通过条件。FFmpeg 负责最终组装。内置 Remotion 和 Three.js 共用模板依赖，两者一起检查。已有独立工程时，在该工程目录检查其实际包版本和入口，按原有锁文件处理依赖。没有可用的 Python 时，可分别只读运行 `ffmpeg -version`、`ffprobe -version`、`node --version`、`npm --version` 和 `blender --version`，并查看项目已安装的包版本。
 
-`available` 表示探测通过。浏览器启动、WebGL2、字体和图形设备需要用对应后端实际渲染一个代表段来确认。若已有 `VIDEO_DIRECTOR_BROWSER`，检查指向的可执行文件。若用 Remotion 管理浏览器，确认配套浏览器可用或将首次下载纳入安装授权。 [Remotion 浏览器说明](https://www.remotion.dev/docs/cli/browser)
+`checks` 中的 `available` 和总结果 `dependenciesOk` 表示依赖探测通过。`renderTests` 单独报告每个后端的试渲染结果，初始为 `not-tested`。
+
+## 试渲染
+
+```sh
+python -B scripts/video_director.py doctor --backend ffmpeg --smoke-test work
+python -B scripts/video_director.py doctor --backend threejs --backend blender --smoke-test work
+```
+
+`--smoke-test` 在指定可写目录创建临时子目录，为每个所选后端及 FFmpeg 各渲染两帧并验证 MP4，结束后清理试片。此次 `ok` 会同时计入依赖和实际试渲染结果。`failed` 附渲染错误，`blocked` 指出缺失的前置条件。检查 Remotion 或 Three.js 时，先把 `VIDEO_DIRECTOR_BROWSER` 指向已安装的 Chrome 或 Chromium 可执行文件，确保试渲染复用本机程序。正式渲染若使用 Remotion 配套浏览器，先确认已安装，或把首次下载纳入安装授权。字体和项目特有的图形能力用代表镜头验收。 [Remotion 浏览器说明](https://www.remotion.dev/docs/cli/browser)
 
 ## 缺失时如何处理
 
@@ -22,6 +31,7 @@ python -B scripts/video_director.py doctor --backend remotion --backend blender
 
 | 工具 | 用户同意后的路线 |
 | --- | --- |
+| Python 校验依赖 | 在运行 `video_director.py` 的同一 Python 环境中安装 `requirements.txt`。可使用已有虚拟环境或在工作区中创建一个，再用该解释器重跑 `doctor`。 |
 | FFmpeg 和 ffprobe | 使用 [FFmpeg 官方下载页](https://ffmpeg.org/download.html)列出的对应系统发行源。能用便携版时优先放到工作区并临时加入本次进程的 PATH。需要包管理器、管理员权限或持久 PATH 改动时，先说明具体影响。 |
 | Remotion 和 Three.js | 按 [锁文件](../templates/package-lock.json)运行 `npm ci --prefix templates`，Windows 可用 `npm.cmd`。已有 `node_modules` 时告知 `npm ci` 会重建该目录。依赖缺失时同时检查 Node.js 和 npm。浏览器优先复用现有程序，配套下载另计入明确的授权范围。 [npm ci 行为](https://docs.npmjs.com/cli/commands/npm-ci) |
 | Blender | 请用户从[官网下载](https://www.blender.org/download/)并安装 Blender 4.5 LTS，或提供已经安装的可执行文件路径。优先从 PATH 查找，或在本次进程设置 `VIDEO_DIRECTOR_BLENDER`。如果此片需要 Blender 而当前不可用，和用户确认是否等安装完成，或改用现有后端。 |

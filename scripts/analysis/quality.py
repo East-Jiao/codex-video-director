@@ -17,6 +17,8 @@ def sample_locations(plan):
                 "shotIds": [shot["id"] for shot in clip["storyboard"]],
                 **({"sceneId": clip["sceneId"]} if "sceneId" in clip else {"assetId": clip["assetId"]}),
             }
+            if "projectStartFrame" in plan:
+                location[frame]["projectFrame"] = plan["projectStartFrame"] + frame
     return list(location.values())
 
 
